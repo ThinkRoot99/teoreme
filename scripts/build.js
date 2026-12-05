@@ -364,9 +364,9 @@ let stats = { teoreme: 0, index: false, arhiva: false, sitemap: false };
       '    </div>\n' +
       '  </div>\n</nav>\n\n' +
       '<div class="page-wrap" id="pageWrap">\n' + bodyHtml + '\n</div>\n\n' +
-      '<footer>\n  <p>∑ Teoreme · un proiect <a href="https://thinkroot.xyz/">ThinkRoot</a> · <a href="https://github.com/ThinkRoot99/teoreme">Cod sursă</a></p>\n' +
-      '  <p>Copyleft 🄯 2026 · cod licențiat sub <a href="https://opensource.org/license/mit">MIT</a>, text și imagini sub <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a></p>\n' +
-      '  <p><a href="../confidentialitate">Confidențialitate</a> · <a href="../termeni">Termeni</a> · <a href="#" onclick="event.preventDefault();window.openCookieSettings&amp;&amp;window.openCookieSettings()">Setări cookie-uri</a></p>\n</footer>\n\n' +
+      '<footer>\n  <p><a href="../confidentialitate">Confidențialitate</a> · <a href="../termeni">Termeni</a> · <a href="#" onclick="event.preventDefault();window.openCookieSettings&amp;&amp;window.openCookieSettings()">Setări cookie-uri</a></p>\n' +
+      '  <p>∑ Teoreme · un proiect <a href="https://thinkopen.ro/">ThinkOpen</a> · <a href="https://github.com/ThinkRoot99/teoreme">Cod sursă</a></p>\n' +
+      '  <p>Copyleft 🄯 2026 · cod licențiat sub <a href="https://opensource.org/license/mit">MIT</a>, text și imagini sub <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a></p>\n</footer>\n\n' +
       '<button id="backToTop" class="back-to-top" aria-label="Înapoi sus">↑</button>\n\n' +
       '<script>\n' +
       'if (window.NodeList && !NodeList.prototype.forEach) {\n' +
