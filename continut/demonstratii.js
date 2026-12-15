@@ -23,7 +23,7 @@ var DEMONSTRATII = {
 
 "teorema-lui-weierstrass-functii-continue": {
   demonstratie: `
-<p>Demonstrația are doi pași și folosește teorema Bolzano–Weierstrass: orice șir mărginit de numere reale are un subșir convergent.</p>
+<p>Demonstrația are doi pași și folosește teorema Bolzano-Weierstrass: orice șir mărginit de numere reale are un subșir convergent.</p>
 <p><strong>Pasul 1: f este mărginită.</strong> Presupunem că nu. Atunci pentru fiecare n există xₙ ∈ [a,b] cu |f(xₙ)| &gt; n. Șirul (xₙ) e mărginit (stă în [a,b]), deci are un subșir x<sub>n<sub>k</sub></sub> → c. Cum [a,b] e închis, c ∈ [a,b]. Din continuitate, f(x<sub>n<sub>k</sub></sub>) → f(c), un număr finit; dar |f(x<sub>n<sub>k</sub></sub>)| &gt; n<sub>k</sub> → ∞. Contradicție.</p>
 <p><strong>Pasul 2: marginea superioară este atinsă.</strong> Fie M = sup f(x) pe [a,b], finit după pasul 1. Pentru fiecare n există xₙ cu f(xₙ) &gt; M − 1/n. Din nou, un subșir converge la un c ∈ [a,b], iar din continuitate f(c) = lim f(x<sub>n<sub>k</sub></sub>) ≥ M. Cum f(c) ≤ M, rezultă f(c) = M: maximul este atins în c.</p>
 <p><strong>Minimul</strong> se obține aplicând același raționament funcției −f.</p>`,
@@ -47,8 +47,8 @@ var DEMONSTRATII = {
 <p><strong>Varianta lui Cauchy (fără analiză).</strong> Din cazul n = 2 se obține, prin dublare repetată, inegalitatea pentru n = 4, 8, …, 2ᵏ. Pentru un n oarecare se completează lista până la o putere a lui 2 cu termeni egali cu media aritmetică, ceea ce nu schimbă media și dă inegalitatea pentru n.</p>`,
   greseli: [
     "<strong>Numere negative.</strong> Inegalitatea cere numere pozitive: pentru −1 și −4, media aritmetică e −2,5, iar √((−1)(−4)) = 2.",
-    "<strong>Minim fără caz de egalitate.</strong> Când folosești AM–GM ca să afli un minim, verifică dacă egalitatea (toate numerele egale) se poate atinge; altfel minimul real e mai mare.",
-    "<strong>Produsul nu e constant.</strong> Pentru a minimiza o sumă cu AM–GM, produsul termenilor trebuie să fie constant (sau invers, pentru maximizarea produsului, suma).",
+    "<strong>Minim fără caz de egalitate.</strong> Când folosești AM-GM ca să afli un minim, verifică dacă egalitatea (toate numerele egale) se poate atinge; altfel minimul real e mai mare.",
+    "<strong>Produsul nu e constant.</strong> Pentru a minimiza o sumă cu AM-GM, produsul termenilor trebuie să fie constant (sau invers, pentru maximizarea produsului, suma).",
     "<strong>Rădăcina greșită.</strong> Pentru n numere media geometrică este rădăcina de ordinul n a produsului, nu rădăcina pătrată."
   ]
 },
@@ -130,7 +130,7 @@ var DEMONSTRATII = {
 <p>Aceeași inegalitate se obține aplicând inegalitatea lui Markov variabilei pozitive (X − μ)².</p>`,
   greseli: [
     "<strong>k ≤ 1.</strong> Pentru k ≤ 1 marginea 1/k² e cel puțin 1, deci nu spune nimic util.",
-    "<strong>Confuzie cu regula 68–95–99,7.</strong> Regula aceea e valabilă doar pentru distribuția normală; Cebîșev e valabil pentru orice distribuție, dar e mult mai slab (de exemplu 1/4 = 25% pentru k = 2, față de aproximativ 5% la normală).",
+    "<strong>Confuzie cu regula 68-95-99,7.</strong> Regula aceea e valabilă doar pentru distribuția normală; Cebîșev e valabil pentru orice distribuție, dar e mult mai slab (de exemplu 1/4 = 25% pentru k = 2, față de aproximativ 5% la normală).",
     "<strong>Varianță infinită.</strong> Inegalitatea cere varianță finită.",
     "<strong>O singură coadă.</strong> Marginea 1/k² e pentru ambele cozi împreună (|X − μ| ≥ kσ), nu doar pentru X ≥ μ + kσ.",
     "<strong>kσ confundat cu k.</strong> Abaterea se măsoară în deviații standard: pentru σ = 5 și o abatere de 20, k = 4, nu 20."
@@ -183,7 +183,7 @@ var DEMONSTRATII = {
     "<strong>Rapoarte inversate.</strong> Segmentul de lângă B corespunde laturii din B: BD/DC = AB/AC, nu AC/AB.",
     "<strong>Bisectoarea confundată cu mediana.</strong> Bisectoarea împarte latura opusă la mijloc doar dacă AB = AC (triunghi isoscel).",
     "<strong>Laturi care nu formează un triunghi.</strong> Verifică inegalitatea triunghiului înainte de calcul: cu AB = 6, AC = 4, BC = 10 nu există triunghi.",
-    "<strong>Bisectoarea exterioară.</strong> Bisectoarea unghiului exterior împarte latura opusă tot în raportul AB/AC, dar în exterior, pe prelungirea lui BC."
+    "<strong>Bisectoarea exterioară.</strong> Dacă AB ≠ AC, bisectoarea unghiului exterior taie prelungirea lui BC într-un punct care împarte latura opusă tot în raportul AB/AC, dar în exterior."
   ]
 },
 

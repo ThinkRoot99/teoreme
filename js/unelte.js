@@ -5,13 +5,46 @@
 
 function fmt(n) {
   if (Object.is(n, -0)) n = 0;
-  var r = Math.round(n * 10000) / 10000;
-  return r.toString().replace('.', ',');
+  var abs = Math.abs(n);
+  if (n !== 0 && (abs < 1e-6 || abs >= 1e15)) {
+    var p = n.toExponential(4).split('e');
+    return String(Number(p[0])).replace('.', ',') + ' × 10<sup>' + Number(p[1]) + '</sup>';
+  }
+  var r = abs < 0.01 ? Number(n.toPrecision(4)) : Math.round(n * 10000) / 10000;
+  return plain(r);
 }
 
+// Număr scris fără exponent, cu virgulă zecimală.
+function plain(n) {
+  var s = String(n);
+  if (s.indexOf('e') !== -1) s = n.toFixed(12).replace(/\.?0+$/, '');
+  return s.replace('.', ',');
+}
+
+// Valorile introduse de utilizator se afișează așa cum sunt, nu rotunjite la 4 zecimale.
+function fmtIn(n) {
+  if (Object.is(n, -0)) n = 0;
+  var abs = Math.abs(n);
+  if (n !== 0 && (abs < 1e-6 || abs >= 1e15)) return fmt(n);
+  return plain(Number(n.toPrecision(12)));
+}
+
+// A fost rotunjită valoarea la afișare?
+function isRounded(n) {
+  if (n === 0) return false;
+  var abs = Math.abs(n), shown;
+  if (abs < 1e-6 || abs >= 1e15) shown = Number(n.toExponential(4));
+  else shown = abs < 0.01 ? Number(n.toPrecision(4)) : Math.round(n * 10000) / 10000;
+  return Math.abs(shown - n) > 1e-12 * abs;
+}
+
+// „ = 2,5” pentru valori exacte, „ ≈ 1,4142” pentru valori rotunjite.
+function eq(n) { return (isRounded(n) ? ' ≈ ' : ' = ') + fmt(n); }
+function eqRoot(n) { return (isRounded(n) ? ' ≈ √' : ' = √') + fmt(n); }
+
 function fmtSigned(n) {
-  var s = fmt(n);
-  return n < 0 ? '(' + s + ')' : s;
+  var s = fmtIn(n);
+  return n < 0 || s.indexOf('×') !== -1 ? '(' + s + ')' : s;
 }
 
 function step(html) {
@@ -19,8 +52,8 @@ function step(html) {
 }
 
 function parseCoef(str) {
-  str = str.trim().replace(',', '.');
-  if (str === '' || str === '-' || str === '+') return null;
+  str = str.trim().replace('−', '-').replace(',', '.');
+  if (!/^[+-]?(\d+\.?\d*|\.\d+)$/.test(str)) return null;
   var n = Number(str);
   return isFinite(n) ? n : null;
 }
@@ -30,9 +63,6 @@ function solveQuadratic(a, b, c) {
   if (!isFinite(a) || !isFinite(b) || !isFinite(c)) {
     return { type: 'error', message: 'Coeficienții trebuie să fie numere valide.' };
   }
-  var scale = Math.max(Math.abs(a), Math.abs(b), Math.abs(c), 1);
-  var EPS = 1e-12 * scale * scale;
-
   if (a === 0) {
     if (b === 0) {
       if (c === 0) return { type: 'identity' };
@@ -43,8 +73,9 @@ function solveQuadratic(a, b, c) {
 
   var D = b * b - 4 * a * c;
 
-  if (Math.abs(D) <= EPS) {
-    return { type: 'double', x: -b / (2 * a), discriminant: D };
+  // toleranță relativă: Δ se consideră 0 doar dacă diferența vine din rotunjirea calculatorului
+  if (Math.abs(D) <= 1e-14 * Math.max(b * b, Math.abs(4 * a * c))) {
+    return { type: 'double', x: -b / (2 * a), discriminant: 0 };
   }
 
   if (D > 0) {
@@ -162,35 +193,37 @@ function initQuadraticTool() {
       statusEl.innerHTML = '';
       rootsEl.innerHTML = '<div class="qf-error">' + r.message + '</div>';
     } else if (r.type === 'no-solution') {
-      statusEl.innerHTML = 'Cu a = 0 și b = 0 nu mai avem o ecuație de gradul al doilea: rămâne „' + fmt(c) + ' = 0”, o egalitate falsă.';
+      statusEl.innerHTML = 'Cu a = 0 și b = 0 nu mai avem o ecuație de gradul al doilea: rămâne „' + fmtIn(c) + ' = 0”, o egalitate falsă.';
       rootsEl.innerHTML = '<div class="qf-roots">Nicio soluție: S = ∅</div>';
     } else if (r.type === 'identity') {
       statusEl.innerHTML = 'Cu a = b = c = 0 nu mai avem o ecuație propriu-zisă, ci identitatea „0 = 0”, adevărată pentru orice x.';
       rootsEl.innerHTML = '<div class="qf-roots">Orice număr real este soluție: S = ℝ<br>(la fel, orice număr complex: S = ℂ)</div>';
     } else if (r.type === 'linear') {
       statusEl.innerHTML =
-        step('Cu a = 0, nu mai e o ecuație de gradul II, ci una liniară: ' + fmt(b) + 'x + (' + fmt(c) + ') = 0.') +
-        step('x = −c/b = −' + fmtSigned(c) + '/' + fmtSigned(b) + ' = ' + fmt(r.x));
-      rootsEl.innerHTML = '<div class="qf-roots">x = ' + fmt(r.x) + '</div>';
+        step('Cu a = 0, nu mai e o ecuație de gradul II, ci una de gradul I: ' + fmtIn(b) + 'x + (' + fmtIn(c) + ') = 0.') +
+        step('x = −c/b = −' + fmtSigned(c) + '/' + fmtSigned(b) + eq(r.x));
+      rootsEl.innerHTML = '<div class="qf-roots">x' + eq(r.x) + '</div>';
     } else if (r.type === 'double') {
       statusEl.innerHTML =
-        step('Δ = b² − 4ac = ' + fmtSigned(b) + '² − 4·' + fmtSigned(a) + '·' + fmtSigned(c) + ' = ' + fmt(r.discriminant)) +
+        step('Δ = b² − 4ac = ' + fmtSigned(b) + '² − 4·' + fmtSigned(a) + '·' + fmtSigned(c) + eq(r.discriminant)) +
         step('Δ = 0 → o rădăcină dublă (reală).');
-      rootsEl.innerHTML = '<div class="qf-roots">x₁ = x₂ = ' + fmt(r.x) + '</div>';
+      rootsEl.innerHTML = '<div class="qf-roots">x₁ = x₂' + eq(r.x) + '</div>';
       graphEl.style.display = '';
       renderGraph(a, b, c, r);
     } else if (r.type === 'real') {
       statusEl.innerHTML =
-        step('Δ = b² − 4ac = ' + fmtSigned(b) + '² − 4·' + fmtSigned(a) + '·' + fmtSigned(c) + ' = ' + fmt(r.discriminant)) +
-        step('Δ = ' + fmt(r.discriminant) + ' &gt; 0 → două rădăcini reale distincte.');
-      rootsEl.innerHTML = '<div class="qf-roots">x₁ = ' + fmt(r.x1) + '<br>x₂ = ' + fmt(r.x2) + '</div>';
+        step('Δ = b² − 4ac = ' + fmtSigned(b) + '² − 4·' + fmtSigned(a) + '·' + fmtSigned(c) + eq(r.discriminant)) +
+        step('Δ &gt; 0 → două rădăcini reale distincte.');
+      rootsEl.innerHTML = '<div class="qf-roots">x₁' + eq(r.x1) + '<br>x₂' + eq(r.x2) + '</div>';
       graphEl.style.display = '';
       renderGraph(a, b, c, r);
     } else if (r.type === 'complex') {
       statusEl.innerHTML =
-        step('Δ = b² − 4ac = ' + fmtSigned(b) + '² − 4·' + fmtSigned(a) + '·' + fmtSigned(c) + ' = ' + fmt(r.discriminant)) +
-        step('Δ = ' + fmt(r.discriminant) + ' &lt; 0 → nicio rădăcină reală, doar complexe.');
-      rootsEl.innerHTML = '<div class="qf-roots">x₁ = ' + fmt(r.re) + ' + ' + fmt(r.im) + 'i<br>x₂ = ' + fmt(r.re) + ' − ' + fmt(r.im) + 'i</div>';
+        step('Δ = b² − 4ac = ' + fmtSigned(b) + '² − 4·' + fmtSigned(a) + '·' + fmtSigned(c) + eq(r.discriminant)) +
+        step('Δ &lt; 0 → nicio rădăcină reală, doar complexe.');
+      var semn = isRounded(r.re) || isRounded(r.im) ? ' ≈ ' : ' = ';
+      var re = r.re === 0 ? '' : fmt(r.re) + ' + ';
+      rootsEl.innerHTML = '<div class="qf-roots">x₁' + semn + re + fmt(r.im) + 'i<br>x₂' + semn + (re === '' ? '−' : re.replace('+', '−')) + fmt(r.im) + 'i</div>';
       graphEl.style.display = '';
       renderGraph(a, b, c, r);
     }
@@ -228,7 +261,7 @@ function fromRoman(s) {
   var str = (s || '').trim().toUpperCase();
   if (str === '') return { ok: false, message: '' };
   if (!ROMAN_RE.test(str)) {
-    return { ok: false, message: '„' + str + '” nu este o cifră romană validă.' };
+    return { ok: false, message: '„' + str + '” nu este un număr scris corect cu cifre romane.' };
   }
   var total = 0;
   for (var i = 0; i < str.length; i++) {
@@ -247,17 +280,17 @@ function initRomanTool() {
   function updateRomanFromArabic() {
     var raw = rcArabic.value.trim();
     if (raw === '') { rcRoman.value = ''; rcError.innerHTML = ''; return; }
-    var n = Number(raw);
+    var n = /^\d+$/.test(raw) ? Number(raw) : NaN;
     var r = toRoman(n);
     if (r.ok) { rcRoman.value = r.roman; rcError.innerHTML = ''; }
-    else { rcError.innerHTML = '<div class="qf-error">' + r.message + '</div>'; }
+    else { rcRoman.value = ''; rcError.innerHTML = '<div class="qf-error">' + r.message + '</div>'; }
   }
   function updateArabicFromRoman() {
     var raw = rcRoman.value.trim();
     if (raw === '') { rcArabic.value = ''; rcError.innerHTML = ''; return; }
     var r = fromRoman(raw);
     if (r.ok) { rcArabic.value = String(r.value); rcError.innerHTML = ''; }
-    else { rcError.innerHTML = r.message ? '<div class="qf-error">' + r.message + '</div>' : ''; }
+    else { rcArabic.value = ''; rcError.innerHTML = r.message ? '<div class="qf-error">' + r.message + '</div>' : ''; }
   }
   rcArabic.addEventListener('input', updateRomanFromArabic);
   rcRoman.addEventListener('input', updateArabicFromRoman);
@@ -288,6 +321,13 @@ function timeToHours(h, m, s) {
   if (h === null && m === null && s === null) return null;
   return (h || 0) + (m || 0) / 60 + (s || 0) / 3600;
 }
+function fmtTime(hoursDecimal) {
+  var sec = hoursDecimal * 3600;
+  if (sec < 60) return eq(sec) + ' s';
+  var t = hoursToTime(hoursDecimal);
+  var exact = Math.abs(sec - Math.round(sec)) <= 1e-9 * sec;
+  return (exact ? ' = ' : ' ≈ ') + t.h + ' h ' + t.m + ' min ' + t.s + ' s';
+}
 function hoursToTime(hoursDecimal) {
   var totalSeconds = Math.round(hoursDecimal * 3600);
   var h = Math.floor(totalSeconds / 3600);
@@ -310,7 +350,8 @@ function initSdtTool() {
   function parseOrNull(str) {
     str = str.trim();
     if (str === '') return null;
-    return Number(str.replace(',', '.'));
+    var n = parseCoef(str);
+    return n === null ? NaN : n;
   }
 
   function render() {
@@ -358,12 +399,11 @@ function initSdtTool() {
     }
 
     if (r.field === 'd') {
-      statusEl.innerHTML = '<div class="qf-roots">Distanța = ' + fmt(kmToDistance(r.value, dUnit)) + ' ' + dUnit + '</div>';
+      statusEl.innerHTML = '<div class="qf-roots">Distanța' + eq(kmToDistance(r.value, dUnit)) + ' ' + dUnit + '</div>';
     } else if (r.field === 'v') {
-      statusEl.innerHTML = '<div class="qf-roots">Viteza = ' + fmt(kmhToSpeed(r.value, vUnit)) + ' ' + vUnit + '</div>';
+      statusEl.innerHTML = '<div class="qf-roots">Viteza' + eq(kmhToSpeed(r.value, vUnit)) + ' ' + vUnit + '</div>';
     } else {
-      var t = hoursToTime(r.value);
-      statusEl.innerHTML = '<div class="qf-roots">Timpul = ' + t.h + ' h ' + t.m + ' min ' + t.s + ' s</div>';
+      statusEl.innerHTML = '<div class="qf-roots">Timpul' + fmtTime(r.value) + '</div>';
     }
   }
 
@@ -384,9 +424,13 @@ function solvePitagora(a, b, c) {
   if (vals.some(function (x) { return x !== null && !(x > 0); })) return { type: 'error', message: 'Lungimile trebuie să fie numere pozitive.' };
   if (filled < 2) return { type: 'incomplete' };
   if (filled === 3) {
-    var diff = a * a + b * b - c * c;
-    var ok = Math.abs(diff) <= 1e-9 * Math.max(c * c, 1);
-    return { type: 'check', ok: ok, sum: a * a + b * b, c2: c * c };
+    var x = [['a', a], ['b', b], ['c', c]].sort(function (u, v) { return u[1] - v[1]; });
+    var p = x[0][1], q = x[1][1], m = x[2][1];
+    if (p + q - m <= 1e-12 * m) return { type: 'error', message: 'Aceste lungimi nu formează un triunghi: cea mai lungă latură trebuie să fie mai mică decât suma celorlalte două.' };
+    var dif = Math.abs(p * p + q * q - m * m) / (m * m);
+    // latura cea mai lungă este singura care poate fi ipotenuză, oricare ar fi căsuța în care a fost scrisă
+    var max = m === c ? 'c' : x[2][0];
+    return { type: 'check', ok: dif <= 1e-13, aproape: dif > 1e-13 && dif * m * m < 1e-3 * p * p, ip: max, cat: max === 'c' ? ['a', 'b'] : max === 'a' ? ['b', 'c'] : ['a', 'c'], sum: p * p + q * q, c2: m * m };
   }
   if (c === null) return { type: 'c', c: Math.sqrt(a * a + b * b), a: a, b: b };
   var known = a !== null ? a : b;
@@ -399,25 +443,29 @@ function initPitagoraTool() {
   var box = document.getElementById('ptResult'), stepsEl = document.getElementById('ptSteps'), outEl = document.getElementById('ptOut');
   function render() {
     if (inA.value.trim() === '' && inB.value.trim() === '' && inC.value.trim() === '') { box.className = 'qf-result empty'; return; }
-    var r = solvePitagora(parseCoef(inA.value), parseCoef(inB.value), parseCoef(inC.value));
+    var bad = [inA, inB, inC].some(function (el) { return el.value.trim() !== '' && parseCoef(el.value) === null; });
+    var r = bad ? { type: 'error', message: 'Lungimile trebuie să fie numere pozitive.' } : solvePitagora(parseCoef(inA.value), parseCoef(inB.value), parseCoef(inC.value));
     box.className = 'qf-result';
     if (r.type === 'error') { stepsEl.innerHTML = ''; outEl.innerHTML = '<div class="qf-error">' + r.message + '</div>'; return; }
     if (r.type === 'incomplete') { stepsEl.innerHTML = ''; outEl.innerHTML = '<div class="qf-error">Completează oricare două laturi.</div>'; return; }
     if (r.type === 'check') {
-      stepsEl.innerHTML = step('a² + b² = ' + fmt(r.sum)) + step('c² = ' + fmt(r.c2));
-      outEl.innerHTML = '<div class="qf-roots">' + (r.ok ? 'a² + b² = c²: triunghiul <strong>este dreptunghic</strong>.' : 'a² + b² ≠ c²: triunghiul <strong>nu este dreptunghic</strong>.') + '</div>';
+      var st = r.cat[0] + '² + ' + r.cat[1] + '²', dr = r.ip + '²';
+      stepsEl.innerHTML = (r.ip === 'c' ? '' : step('Cea mai lungă latură este ' + r.ip + ', deci doar ea poate fi ipotenuza.')) +
+        step(st + ' = ' + fmtIn(r.sum)) + step(dr + ' = ' + fmtIn(r.c2));
+      outEl.innerHTML = '<div class="qf-roots">' + (r.ok ? st + ' = ' + dr + ': triunghiul <strong>este dreptunghic</strong>.' : st + ' ≠ ' + dr + ': triunghiul <strong>nu este dreptunghic</strong>.') +
+        (r.aproape ? '<br><small>Este însă foarte aproape: dacă lungimile sunt rotunjite, triunghiul poate fi dreptunghic.</small>' : '') + '</div>';
       return;
     }
     if (r.type === 'c') {
-      stepsEl.innerHTML = step('c² = a² + b² = ' + fmt(r.a) + '² + ' + fmt(r.b) + '² = ' + fmt(r.a * r.a) + ' + ' + fmt(r.b * r.b) + ' = ' + fmt(r.a * r.a + r.b * r.b)) +
-        step('c = √' + fmt(r.a * r.a + r.b * r.b));
-      outEl.innerHTML = '<div class="qf-roots">c = ' + fmt(r.c) + '</div>';
+      stepsEl.innerHTML = step('c² = a² + b² = ' + fmtIn(r.a) + '² + ' + fmtIn(r.b) + '² = ' + fmtIn(r.a * r.a) + ' + ' + fmtIn(r.b * r.b) + ' = ' + fmtIn(r.a * r.a + r.b * r.b)) +
+        step('c' + eqRoot(r.a * r.a + r.b * r.b));
+      outEl.innerHTML = '<div class="qf-roots">c' + eq(r.c) + '</div>';
       return;
     }
     var nume = r.type;
-    stepsEl.innerHTML = step(nume + '² = c² − ' + (nume === 'a' ? 'b' : 'a') + '² = ' + fmt(r.c) + '² − ' + fmt(r.known) + '² = ' + fmt(r.c * r.c) + ' − ' + fmt(r.known * r.known) + ' = ' + fmt(r.c * r.c - r.known * r.known)) +
-      step(nume + ' = √' + fmt(r.c * r.c - r.known * r.known));
-    outEl.innerHTML = '<div class="qf-roots">' + nume + ' = ' + fmt(r.x) + '</div>';
+    stepsEl.innerHTML = step(nume + '² = c² − ' + (nume === 'a' ? 'b' : 'a') + '² = ' + fmtIn(r.c) + '² − ' + fmtIn(r.known) + '² = ' + fmtIn(r.c * r.c) + ' − ' + fmtIn(r.known * r.known) + ' = ' + fmtIn(r.c * r.c - r.known * r.known)) +
+      step(nume + eqRoot(r.c * r.c - r.known * r.known));
+    outEl.innerHTML = '<div class="qf-roots">' + nume + eq(r.x) + '</div>';
   }
   [inA, inB, inC].forEach(function (el) { el.addEventListener('input', render); });
 }
@@ -426,7 +474,7 @@ function initPitagoraTool() {
 function solveHeron(a, b, c) {
   if (!(a > 0 && b > 0 && c > 0)) return { type: 'error', message: 'Laturile trebuie să fie numere pozitive.' };
   var max = Math.max(a, b, c);
-  if (max >= a + b + c - max) return { type: 'error', message: 'Aceste lungimi nu formează un triunghi: cea mai lungă latură trebuie să fie mai mică decât suma celorlalte două.' };
+  if (a + b + c - 2 * max <= 1e-12 * max) return { type: 'error', message: 'Aceste lungimi nu formează un triunghi: cea mai lungă latură trebuie să fie mai mică decât suma celorlalte două.' };
   var s = (a + b + c) / 2;
   var p = s * (s - a) * (s - b) * (s - c);
   var x = [a, b, c].sort(function (u, v) { return u - v; });
@@ -445,10 +493,10 @@ function initHeronTool() {
     if (a === null || b === null || c === null) { stepsEl.innerHTML = ''; outEl.innerHTML = '<div class="qf-error">Completează toate cele trei laturi.</div>'; return; }
     var r = solveHeron(a, b, c);
     if (r.type === 'error') { stepsEl.innerHTML = ''; outEl.innerHTML = '<div class="qf-error">' + r.message + '</div>'; return; }
-    stepsEl.innerHTML = step('Semiperimetrul: s = (a + b + c)/2 = (' + fmt(a) + ' + ' + fmt(b) + ' + ' + fmt(c) + ')/2 = ' + fmt(r.s)) +
-      step('s(s−a)(s−b)(s−c) = ' + fmt(r.s) + '·' + fmt(r.s - a) + '·' + fmt(r.s - b) + '·' + fmt(r.s - c) + ' = ' + fmt(r.produs)) +
-      step('S = √' + fmt(r.produs));
-    outEl.innerHTML = '<div class="qf-roots">S = ' + fmt(r.arie) + '<br><small>Triunghiul este ' + r.tip + '.</small></div>';
+    stepsEl.innerHTML = step('Semiperimetrul: s = (a + b + c)/2 = (' + fmtIn(a) + ' + ' + fmtIn(b) + ' + ' + fmtIn(c) + ')/2 = ' + fmtIn(r.s)) +
+      step('s(s−a)(s−b)(s−c) = ' + fmtIn(r.s) + '·' + fmtIn(r.s - a) + '·' + fmtIn(r.s - b) + '·' + fmtIn(r.s - c) + eq(r.produs)) +
+      step('S' + eqRoot(r.produs));
+    outEl.innerHTML = '<div class="qf-roots">S' + eq(r.arie) + '<br><small>Triunghiul este ' + r.tip + '.</small></div>';
   }
   [inA, inB, inC].forEach(function (el) { el.addEventListener('input', render); });
 }
@@ -483,11 +531,12 @@ function initCmmdcTool() {
     var r = solveCmmdc(a, b);
     var html = step('Împărțim succesiv, până când restul devine 0 (algoritmul lui Euclid):');
     r.pasi.forEach(function (p) { html += step(p[0] + ' = ' + p[1] + ' · ' + p[2] + ' + ' + p[3]); });
-    html += step('Ultimul rest nenul este cmmdc: ' + r.cmmdc + '.');
-    html += step('cmmmc = a · b / cmmdc = ' + a + ' · ' + b + ' / ' + r.cmmdc + ' = ' + r.cmmmc);
-    stepsEl.innerHTML = html;
+    html += step((r.pasi.length === 1 ? 'Restul este 0 chiar de la prima împărțire, deci cmmdc este împărțitorul: ' : 'Ultimul rest nenul este cmmdc: ') + r.cmmdc + '.');
     var safe = r.cmmmc <= 9007199254740991;
-    outEl.innerHTML = '<div class="qf-roots">cmmdc(' + a + ', ' + b + ') = ' + r.cmmdc + '<br>cmmmc(' + a + ', ' + b + ')' + (safe ? ' = ' + r.cmmmc : ' ≈ ' + r.cmmmc.toExponential(6)) +
+    var mc = safe ? ' = ' + r.cmmmc : ' ≈ ' + fmt(r.cmmmc);
+    html += step('cmmmc = a · b / cmmdc = ' + a + ' · ' + b + ' / ' + r.cmmdc + mc);
+    stepsEl.innerHTML = html;
+    outEl.innerHTML = '<div class="qf-roots">cmmdc(' + a + ', ' + b + ') = ' + r.cmmdc + '<br>cmmmc(' + a + ', ' + b + ')' + mc +
       (r.cmmdc === 1 ? '<br><small>Numerele sunt prime între ele.</small>' : '') + '</div>';
   }
   [inA, inB].forEach(function (el) { el.addEventListener('input', render); });
@@ -506,10 +555,21 @@ function exactOrApprox(prodFn, logVal) {
   return fmtBig(logVal);
 }
 
+// C(n,k) calculat numai cu împărțiri exacte: simplificăm înainte de înmulțire, ca produsul să nu treacă de 2^53.
+function binom(n, kk) {
+  var r = 1;
+  for (var i = 1; i <= kk; i++) {
+    var x = r, y = i, t;
+    while (y) { t = x % y; x = y; y = t; }
+    r = (r / x) * ((n - kk + i) / (i / x));
+  }
+  return r;
+}
+
 function solveCombinari(n, k) {
   if (k > n) return { type: 'error', message: 'k nu poate fi mai mare decât n.' };
   var kk = Math.min(k, n - k);
-  var C = exactOrApprox(function () { var r = 1; for (var i = 1; i <= kk; i++) r = r * (n - kk + i) / i; return Math.round(r); },
+  var C = exactOrApprox(function () { return binom(n, kk); },
     logFact(n) - logFact(k) - logFact(n - k));
   var A = exactOrApprox(function () { var r = 1; for (var i = n - k + 1; i <= n; i++) r *= i; return r; },
     logFact(n) - logFact(n - k));
