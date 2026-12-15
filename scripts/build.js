@@ -38,7 +38,7 @@ const STATIC_PAGES = [
   { loc: 'despre', lastmod: '2026-11-06', priority: '0.5' },
   { loc: 'autor', lastmod: '2026-11-06', priority: '0.5' },
   { loc: 'contact', lastmod: '2026-09-30', priority: '0.5' },
-  { loc: 'confidentialitate', lastmod: '2026-09-30', priority: '0.3' },
+  { loc: 'confidentialitate', lastmod: '2026-12-15', priority: '0.3' },
   { loc: 'termeni', lastmod: '2026-09-30', priority: '0.3' },
 ];
 
